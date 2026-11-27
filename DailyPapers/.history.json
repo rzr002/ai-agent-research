@@ -1,0 +1,71 @@
+[
+  {
+    "id": "2611.34617",
+    "date": "2026-11-27",
+    "title": "Evaluating More with Less: Black-Box Test Selection for AI Agents"
+  },
+  {
+    "id": "2611.34466",
+    "date": "2026-11-27",
+    "title": "EgoUseBench: Benchmarking Computer-Use Agents under Evolving First-Person Contexts"
+  },
+  {
+    "id": "2611.34852",
+    "date": "2026-11-27",
+    "title": "DRBench Pro: A Knowledge-Centric Benchmark for Professional Deep Research Agents"
+  },
+  {
+    "id": "2606.29537",
+    "date": "2026-11-27",
+    "title": "OSWorld 2.0: Benchmarking Computer Use Agents on Long-Horizon Real-World Tasks",
+    "collection": "frontier-2026-11"
+  },
+  {
+    "id": "2606.28434",
+    "date": "2026-11-27",
+    "title": "SWE-MEM: Learning Adaptive Memory Management for Long-Horizon Coding Agents",
+    "collection": "frontier-2026-11"
+  },
+  {
+    "id": "2607.00272",
+    "date": "2026-11-27",
+    "title": "ASPIRE: Agentic /Skills Discovery for Robotics",
+    "collection": "frontier-2026-11"
+  },
+  {
+    "id": "2606.01779",
+    "date": "2026-11-27",
+    "title": "HarnessForge: Joint Harness and Policy Evolution for Adaptive Agent Systems",
+    "collection": "frontier-2026-11"
+  },
+  {
+    "id": "2606.24597",
+    "date": "2026-11-27",
+    "title": "Qwen-AgentWorld: Language World Models for General Agents",
+    "collection": "frontier-2026-11"
+  },
+  {
+    "id": "2609.21032",
+    "date": "2026-11-27",
+    "title": "Scaling Discovery through Test-Time Communication",
+    "collection": "frontier-2026-11"
+  },
+  {
+    "id": "2608.28945",
+    "date": "2026-11-27",
+    "title": "Automated Researchers Can Mitigate Well-characterized Alignment Failures",
+    "collection": "frontier-2026-11"
+  },
+  {
+    "id": "2607.22798",
+    "date": "2026-11-27",
+    "title": "StateAct: Program State, before Pixels, for Long-Horizon Computer-Use Agents",
+    "collection": "frontier-2026-11"
+  },
+  {
+    "id": "2611.21299",
+    "date": "2026-11-27",
+    "title": "Turing Agent: Agentic Formal Verification for Mathematical Research",
+    "collection": "frontier-2026-11"
+  }
+]

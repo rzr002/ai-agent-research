@@ -1,0 +1,309 @@
+{
+  "title": "SWE-MEM: Learning Adaptive Memory Management for Long-Horizon Coding Agents",
+  "topics": [
+    "记忆与上下文",
+    "长程代码修复",
+    "强化学习"
+  ],
+  "takeaway": "修 Astropy 时，Agent 先整理走了弯路的第 16–25 轮，继续查错后才回头整理第 1–15 轮。模型学会按线索的价值选取历史区间。在同一 32K 预算下，这个流程比固定阈值压缩多解决 1.8 个百分点的问题；实际耗时仍需单独衡量。",
+  "reading": {
+    "model": "gpt-6.2-astra",
+    "effort": "high",
+    "version": "EMNLP 2026 主会正式版（2026 年 10 月）；arXiv:2606.28434v1 首发于 2026-06-26",
+    "scope": "以 ACL 正式版 27 页为据，阅读正文与局限，核查附录 A 的工具设计与提示、B 的训练配置、C 的同条件实验与运行时间、D 的实际轨迹。另核读 Context-Folding 原作的工具与实验，查证会议认可及 SWE-Growth 的后续实验。本文未重跑训练或评测。",
+    "sources": [
+      {
+        "label": "ACL 正式版全文",
+        "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf"
+      },
+      {
+        "label": "首发记录",
+        "url": "https://arxiv.org/abs/2606.28434"
+      },
+      {
+        "label": "Context-Folding 原文 §2.2、图 2",
+        "url": "https://arxiv.org/pdf/2510.11967#page=3"
+      },
+      {
+        "label": "EMNLP 2026 · SAC Highlights",
+        "url": "https://2026.emnlp.org/program/awards_papers/#sac-highlights"
+      },
+      {
+        "label": "SWE-Growth 表 2 与附录 B",
+        "url": "https://arxiv.org/html/2611.23876v1"
+      }
+    ]
+  },
+  "sections": {
+    "problem": {
+      "title": "为什么先收起第 16–25 轮，留下更早的代码记录？",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Astropy 要把天球坐标换算成图像像素。附录 D.2 的 Agent 遇到一个切片后的坐标系统，先找到实现和测试，又试着用高层坐标接口复现问题。高层接口额外引入了坐标参考系的转换，调试记录越来越长，原问题仍不清楚。"
+        },
+        {
+          "type": "flow",
+          "title": "整理历史的第一处分岔",
+          "steps": [
+            {
+              "stage": "第 1–15 轮",
+              "title": "读实现、找入口",
+              "detail": "记录环境、相关文件和初步代码阅读，后面还可能要查。"
+            },
+            {
+              "stage": "第 16–25 轮",
+              "title": "高层复现遇到干扰",
+              "detail": "SkyCoord 等辅助接口带来参考系转换问题，继续沿此路线会偏离原故障。"
+            },
+            {
+              "stage": "下一阶段",
+              "title": "改用底层接口复现",
+              "detail": "避开额外的转换后，第一个像素坐标异常地大，Agent 得到可追查的故障现象。"
+            }
+          ],
+          "caption": "按附录 D.2 案例 B 重画。看中间一段：它比早期代码更新，却先失去逐轮保留的价值。"
+        },
+        {
+          "type": "evidence",
+          "kind": "论文报告",
+          "text": "该轨迹第一次只压缩第 16–25 轮。做出更干净的复现后，Agent 才压缩一直保留的第 1–15 轮。",
+          "links": [
+            {
+              "label": "附录 D.2 · Astropy 案例 B，续见下一页",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=26"
+            }
+          ]
+        }
+      ]
+    },
+    "prior": {
+      "title": "前作怎样把一个子任务收起来？",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Sun 等人的 Context-Folding 已经让 Agent 主动整理记忆。模型用 branch 为一个明确的子任务新开工作区，在里面看代码、跑命令；完成后调用 return，把结论送回主流程，中间的操作随整个分支折叠。前作在 32K 活跃上下文、最多 10 个分支的设置下，在 SWE-bench Verified 报告了 58.0% 的一次作答成功率。"
+        },
+        {
+          "type": "comparison",
+          "title": "两种方法分别要求 Agent 何时画出边界",
+          "columns": [
+            "决定",
+            "Context-Folding",
+            "SWE-MeM"
+          ],
+          "rows": [
+            [
+              "开始探索",
+              "先声明子任务并开分支。",
+              "照常探索，事后可选历史区间。"
+            ],
+            [
+              "要收起什么",
+              "从开分支到返回之间的记录。",
+              "两个指定轮次之间的记录，可从历史中间开始。"
+            ],
+            [
+              "带回什么",
+              "返回该子任务的结论。",
+              "在原位置写入摘要，末尾再记剩余工作。"
+            ]
+          ],
+          "caption": "按两篇原作的工具定义对照。前作自己选择何时分支，SWE-MeM 额外允许事后修改哪段已发生的历史。"
+        },
+        {
+          "type": "evidence",
+          "kind": "已有研究",
+          "text": "若一开始就把高层复现单独做成分支，Context-Folding 也能收起这段探索。Astropy 案例说明，事前没有划出这段边界时，事后仍有选择余地。两篇论文没有报告在这一个任务上逐步重跑两种方法的比较。",
+          "links": [
+            {
+              "label": "Context-Folding 原文 §2.2、图 2",
+              "url": "https://arxiv.org/pdf/2510.11967#page=3"
+            },
+            {
+              "label": "正式版表 4 · 方法对照",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=15"
+            },
+            {
+              "label": "附录 D.2 · Astropy 案例 B，续见下一页",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=26"
+            }
+          ]
+        }
+      ]
+    },
+    "intuition": {
+      "title": "让摘要回到原处，让待办留在眼前",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Agent 每一轮能看到当前进度和还剩多少上下文。调用压缩工具时，它选一个连续区间，写出这段工作得到了什么、接下来还要做什么。工具把原区间替换成摘要，在历史末尾追加待办，区间外的内容保持原有顺序。"
+        },
+        {
+          "type": "flow",
+          "title": "Astropy 案例的三次实际选择",
+          "steps": [
+            {
+              "stage": "第一次",
+              "title": "第 16–25 轮",
+              "detail": "先收起不成功的高层复现。保留较早的文件位置和环境记录。"
+            },
+            {
+              "stage": "第二次",
+              "title": "第 1–15 轮",
+              "detail": "底层接口已复现异常，较早的环境检查和代码定位可以压缩。"
+            },
+            {
+              "stage": "第三次",
+              "title": "第 26–45 轮",
+              "detail": "把确认故障的复现和诊断压成摘要。诊断指向 world_to_pixel_values 在维度被切掉后怎样重组传给底层的输入。"
+            }
+          ],
+          "caption": "来自附录 D.2。轮号是原轨迹轮号，三个区间按工具实际调用顺序排列。"
+        },
+        {
+          "type": "evidence",
+          "kind": "合理推断",
+          "text": "这个例子支持按任务进展决定保留什么。若第一次摘要把“这条高层调用会引入参考系问题”也抹掉，Agent 以后可能再走同一条弯路。后一句是根据机制推演的风险。",
+          "links": [
+            {
+              "label": "附录 D.2 · Astropy 案例 B，续见下一页",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=26"
+            },
+            {
+              "label": "正式版 §2.1 · 工具参数",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=2"
+            }
+          ]
+        }
+      ]
+    },
+    "method": {
+      "title": "怎样教会模型整理历史，又怎样验证补丁？",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "作者从 SWE-ReBench 和 SWE-Gym 采集修复轨迹。由 30B 模型执行读代码、改代码等任务动作，GPT-5.1 辅助判断何时主动压缩并合成参数。监督训练先学工具格式，再集中学习主动整理的时机；4B 模型也复用这批 30B 轨迹。训练版推理时自行管理记忆。"
+        },
+        {
+          "type": "p",
+          "text": "强化学习在每次压缩处把轨迹分段，训练后续操作时只给模型它当时实际能看到的压缩历史。最终补丁是否修好提供奖励，但即使整题通过，范围对不上等有缺陷的压缩步骤也可从训练信号中剔除。在 Astropy 案例里，补丁完成后又跑了针对坐标转换的测试和核查脚本。整体基准用通过任务测试的问题占比计分。"
+        },
+        {
+          "type": "evidence",
+          "kind": "论文报告",
+          "text": "监督数据有 8,728 条轨迹，对应 5,867 个不同问题。另筛出 2,194 个强化学习训练问题。",
+          "links": [
+            {
+              "label": "正式版 §2.3 · 分段与步骤掩码",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=5"
+            },
+            {
+              "label": "附录 B.1 · 数据规模",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=19"
+            },
+            {
+              "label": "附录 D.2 · Astropy 案例 B，续见下一页",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=26"
+            }
+          ]
+        },
+        {
+          "type": "comparison",
+          "title": "同一 30B 模型、OpenHands 与 32K 上下文，工作流程各解决了多少问题？",
+          "columns": [
+            "附录表 6 的工作流程",
+            "SWE-bench Verified 解决率"
+          ],
+          "rows": [
+            [
+              "ReAct，保留历史",
+              "38.6%"
+            ],
+            [
+              "按已完成子任务折叠",
+              "54.6%"
+            ],
+            [
+              "保留近期窗口、压缩旧记录",
+              "56.0%"
+            ],
+            [
+              "到固定阈值时压缩",
+              "56.6%"
+            ],
+            [
+              "SWE-MeM，辅助模型参与整理",
+              "58.4%"
+            ]
+          ],
+          "caption": "分母均为 SWE-bench Verified 的 500 个问题。表中是作者同设置实现的流程对照；训练版在主表单列。"
+        },
+        {
+          "type": "evidence",
+          "kind": "论文报告",
+          "text": "表 1 的 30B 训练版从监督微调后的 58.8% 升至加入强化学习后的 60.2%。4B 版为 41.6% 和 43.4%。4B 的另一组等量 3,000 条轨迹对照中，普通修复轨迹得到 32.8%，含自适应记忆的轨迹得到 35.6%；较强模型提供的通用修复示范也贡献了收益。",
+          "links": [
+            {
+              "label": "表 1 · 训练版结果",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=6"
+            },
+            {
+              "label": "表 6 · 同条件工作流程",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=20"
+            },
+            {
+              "label": "表 9 · 相同规模的轨迹对照",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=21"
+            }
+          ]
+        },
+        {
+          "type": "evidence",
+          "kind": "论文报告",
+          "text": "30B 训练版的总 token 用量是对应 ReAct 的 94.7%，平均交互步数是其 123.5%。作者另报告实际运行时间增加约 25.04%。两位作者抽查的 50 份摘要中，6 份有重要遗漏，5 份含错误或幻觉。",
+          "links": [
+            {
+              "label": "表 2 · 用量与步数",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=7"
+            },
+            {
+              "label": "§4.3 · 摘要人工检查",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=8"
+            },
+            {
+              "label": "附录 C.2 · 运行时间与输入输出",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=20"
+            }
+          ]
+        },
+        {
+          "type": "evidence",
+          "kind": "已有研究",
+          "text": "EMNLP 2026 将本文列入 SAC Highlights。11 月的 SWE-Growth 预印本在附录 B 说明自行实现了 SWE-MeM SFT+RL，表 2 报告其在 SWE-bench Pro 达到 31.1%。这提供了异组将其用于对照的记录，所用评测配置有别于原作。",
+          "links": [
+            {
+              "label": "EMNLP 2026 · SAC Highlights",
+              "url": "https://2026.emnlp.org/program/awards_papers/#sac-highlights"
+            },
+            {
+              "label": "SWE-Growth 表 2 与附录 B",
+              "url": "https://arxiv.org/html/2611.23876v1"
+            }
+          ]
+        },
+        {
+          "type": "evidence",
+          "kind": "尚待验证",
+          "text": "值得借鉴的是把“选哪段历史”作为可测的决策。最能支持这一点的是同条件流程对照，58.4% 比固定阈值高 1.8 个百分点。对日常开发更要紧的问题是：在相同的实际等待时间里，模型还能多修好多少问题？论文分别报告了时间和解决率，尚缺这项等时比较。",
+          "links": [
+            {
+              "label": "附录 C.1–C.2 · 工作流程比较与计时",
+              "url": "https://aclanthology.org/2026.emnlp-main.1312.pdf#page=20"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

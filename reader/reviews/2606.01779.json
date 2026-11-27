@@ -1,0 +1,301 @@
+{
+  "title": "HarnessForge: Joint Harness and Policy Evolution for Adaptive Agent Systems",
+  "takeaway": "查一部剧有几季，Agent 已经找到正确的剧，却接着逐季调用接口，最后答错。HarnessForge 用这类失败记录改写运行框架，再用新框架下成功的步骤训练执行模型。把新旧框架与模型交叉组合，可以直接测出两者配合得好不好。",
+  "topics": [
+    "运行框架",
+    "策略适配",
+    "工具调用",
+    "交叉配对实验"
+  ],
+  "reading": {
+    "model": "gpt-6.2-astra",
+    "effort": "high",
+    "version": "arXiv:2606.01779v1 · 2026-06-01 / EMNLP 2026 主会定稿 · 2026-10",
+    "scope": "通读 v1 正文第 1–5 节、局限与附录 A–G，用会议定稿核对署名、主表、交叉配对矩阵、案例及新增的元模型调用成本表。核读 ADAS 原作，并核对后续 ModHarness-RL 表 1 与附录 A.2。这里使用作者报告的实验数据，未运行训练或评测。",
+    "sources": [
+      {
+        "label": "ACL Anthology · 主会论文与奖项",
+        "url": "https://aclanthology.org/2026.emnlp-main.1893/"
+      },
+      {
+        "label": "会议定稿 PDF",
+        "url": "https://aclanthology.org/2026.emnlp-main.1893.pdf"
+      },
+      {
+        "label": "EMNLP 官方 · SAC Highlights",
+        "url": "https://2026.emnlp.org/program/awards_papers/#sac-highlights"
+      },
+      {
+        "label": "arXiv 全文与附录",
+        "url": "https://arxiv.org/html/2606.01779v1"
+      },
+      {
+        "label": "arXiv 首次提交记录",
+        "url": "https://arxiv.org/abs/2606.01779"
+      },
+      {
+        "label": "ADAS 原作 · 搜索算法与 ARC 案例",
+        "url": "https://proceedings.iclr.cc/paper_files/paper/2025/file/36b7acf6f6010652b3f2a433774a66fe-Paper-Conference.pdf#page=4"
+      },
+      {
+        "label": "作者实现",
+        "url": "https://github.com/mingju-c/HarnessForge"
+      },
+      {
+        "label": "ModHarness-RL 附录 A.2 · 移植细节",
+        "url": "https://arxiv.org/html/2611.18533v1#A1.SS2"
+      }
+    ]
+  },
+  "sections": {
+    "problem": {
+      "title": "已经找到了这部剧，为什么还会答错季数？",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "在 RestBench-TMDB 的一道题里，用户问《刀剑神域》有几季。作者记录的两次执行都用同一条搜索接口找到了剧集 ID 45782。接下来该查整部剧的详情，还是逐季去查？这一步选错了，即使第一步搜索完全正确，最终答案也会错。"
+        },
+        {
+          "type": "comparison",
+          "title": "同一道题，两条工具调用路线",
+          "columns": [
+            "运行到哪一步",
+            "父框架",
+            "子框架"
+          ],
+          "rows": [
+            [
+              "定位剧集",
+              "搜索剧名，取得 ID 45782。",
+              "搜索剧名，取得相同 ID。"
+            ],
+            [
+              "选择下一步",
+              "试探季列表，又查询单季详情。轨迹出现重复调用和超时。",
+              "拿 ID 查询整部剧的详情，取得回答所需的信息。"
+            ],
+            [
+              "交付结果",
+              "答 5 季。",
+              "答 4 季，与该案例的记录一致。"
+            ]
+          ],
+          "caption": "依据会议定稿图 12 重画，预印本中为图 13。数字对应论文当时的测试环境。原图省略了父轨迹中的一部分重复步骤。"
+        },
+        {
+          "type": "evidence",
+          "kind": "论文报告",
+          "text": "基准为这道题指定的接口路线先按剧名搜索，再按剧集 ID 查询详情。可执行的运行框架决定模型看到哪些历史、可以调用什么工具，以及何时准许结束。策略则决定模型在这些条件下实际选择哪一步。",
+          "links": [
+            {
+              "label": "定稿附录 G.3 · 图 12 的完整轨迹",
+              "url": "https://aclanthology.org/2026.emnlp-main.1893.pdf#page=26"
+            }
+          ]
+        }
+      ]
+    },
+    "prior": {
+      "title": "前人已经能让模型写出更好的 Agent 工作流",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Hu、Lu 和 Clune 的 ADAS 把一个任务域的验证题和既有 Agent 设计交给元模型。元模型阅读存档，为新设计编写 Python 逻辑，在验证题上运行，再把设计和成绩存回档案。ARC 图形推理实验中，搜索发现了让多个候选解法接收反馈、再合并答案的流程。执行这些流程的模型沿用原有权重。"
+        },
+        {
+          "type": "evidence",
+          "kind": "已有研究",
+          "text": "ADAS 已经展示了自动搜索外部流程的价值。它的算法把代码与验证分数记进档案。回到季数查询，即使搜索得到了更合适的工具路线，执行模型能否在相似题上持续遵守这种新约定，仍需要另外检验。",
+          "links": [
+            {
+              "label": "ADAS 原作 · 搜索算法与 ARC 案例",
+              "url": "https://proceedings.iclr.cc/paper_files/paper/2025/file/36b7acf6f6010652b3f2a433774a66fe-Paper-Conference.pdf#page=4"
+            },
+            {
+              "label": "ADAS 作者项目页",
+              "url": "https://www.shengranhu.com/ADAS/"
+            }
+          ]
+        },
+        {
+          "type": "p",
+          "text": "HarnessForge 保留历史设计与成绩，另外收集执行失败的具体步骤，判断问题来自规划、动作还是记忆。筛出可用框架后，它为每个框架分别训练一个小型参数模块，让同一底座模型学会该框架的调用和结束习惯。"
+        }
+      ]
+    },
+    "intuition": {
+      "title": "换了工具调用规则，也要让模型练习新规则",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "与其给模型记住某部剧的季数，更可复用的改动是让它判断问题要求的是整部剧还是某一季，再把最终答案关联到对应的工具返回。框架可以规定答题前检查这份证据。策略训练则让模型在相近情境下练习选择工具、使用返回值和结束作答。"
+        },
+        {
+          "type": "flow",
+          "title": "一次更新怎样产生一对能共同运行的框架和策略",
+          "steps": [
+            {
+              "stage": "诊断",
+              "title": "从失败步骤找原因",
+              "detail": "元模型读取旧框架、轨迹、任务成绩与耗时，把可修复的问题定位到规划、动作或记忆模块。"
+            },
+            {
+              "stage": "筛选",
+              "title": "让候选框架真正执行任务",
+              "detail": "参考以往处理相似故障的设计，每轮提出 8 个候选。两批各 200 道题依次筛至 4 个、2 个，比较成绩、词元用量和延迟。"
+            },
+            {
+              "stage": "学习",
+              "title": "复用入选框架的成功轨迹",
+              "detail": "把每次成功执行拆成当时看见的信息与下一步正确动作。每个框架从父策略继承参数，单独训练轻量 LoRA 适配器。"
+            },
+            {
+              "stage": "迭代",
+              "title": "把配对好的系统交给下一轮",
+              "detail": "重复三轮。两条分支各保留自己的适配器，下一轮用它来执行和比较改动。"
+            }
+          ],
+          "caption": "根据第 3 节及附录 C、D 整理的训练流程。季数查询来自留出测试集，用来解释框架的行为，未参与上述训练。"
+        },
+        {
+          "type": "evidence",
+          "kind": "合理推断",
+          "text": "如果改进只来自某一个普适的强模型，换回以前的框架，模型应大致保留收益。作者实际做了交叉配对，把同一批测试题交给不同轮次的框架和策略。这个对照比只比较训练前后更接近论文的问题。",
+          "links": [
+            {
+              "label": "定稿图 4 · 交叉配对实验",
+              "url": "https://aclanthology.org/2026.emnlp-main.1893.pdf#page=10"
+            },
+            {
+              "label": "分支独立训练的设计",
+              "url": "https://arxiv.org/html/2606.01779v1#A4.SS1"
+            }
+          ]
+        }
+      ]
+    },
+    "method": {
+      "title": "怎样测出成功来自流程、执行模型，还是两者的配合？",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "在季数题所在的 TMDB 评测中，作者从 ToolHop 上演化出的工作流出发，更换目标工具接口、参数约束和环境封装，再跑 100 道留出题。成功率按通过最终答案验证的任务数计算。使用 Qwen3-4B 时，固定框架下最强基线 GRPO 通过 64 题，HarnessForge 通过 76 题。差距是 12 个百分点。表 1 没有给出两套方法逐题通过情况的交集。"
+        },
+        {
+          "type": "chart",
+          "title": "不同对照回答两个问题",
+          "charts": [
+            {
+              "label": "TMDB · 最终答案成功率",
+              "max": 100,
+              "unit": "%",
+              "values": [
+                {
+                  "name": "GRPO · 固定框架",
+                  "value": 64
+                },
+                {
+                  "name": "HarnessForge",
+                  "value": 76
+                }
+              ],
+              "caption": "表 1，Qwen3-4B，100 道 TMDB 留出任务。两根柱分别对应 64 和 76 道通过验证的题。"
+            },
+            {
+              "label": "API-Bank · 不同轮次的框架与策略",
+              "max": 100,
+              "unit": "%",
+              "values": [
+                {
+                  "name": "初始框架与初始策略",
+                  "value": 69.3
+                },
+                {
+                  "name": "最终框架＋较早策略（均值）",
+                  "value": 71.93
+                },
+                {
+                  "name": "较早框架＋最终策略（均值）",
+                  "value": 71.06
+                },
+                {
+                  "name": "最终框架与最终策略",
+                  "value": 77.19
+                }
+              ],
+              "caption": "定稿图 4b，Qwen3-4B，每个配对都评 114 道任务。中间两项分别对其他较早检查点的配对成功率求平均。"
+            }
+          ]
+        },
+        {
+          "type": "evidence",
+          "kind": "论文报告",
+          "text": "API-Bank 的交叉实验里，最终框架与最终策略配套使用时，成功率为 77.19%。拆开后两种混合配对的平均值分别降到 71.93% 与 71.06%。ToolHop 的另一组对照也有同向结果：第三轮保持框架不动只训练策略，最终答案正确率为 46.67%。只更新框架为 50.26%，两者共同更新为 52.82%。",
+          "links": [
+            {
+              "label": "定稿图 4 · 交叉配对实验",
+              "url": "https://aclanthology.org/2026.emnlp-main.1893.pdf#page=10"
+            },
+            {
+              "label": "表 2 · 4B 模块消融",
+              "url": "https://arxiv.org/html/2606.01779v1#S4.T2"
+            },
+            {
+              "label": "表 1 · 两种模型的留出评测",
+              "url": "https://arxiv.org/html/2606.01779v1#S3.T1"
+            },
+            {
+              "label": "附录 E.2 · 迁移设置",
+              "url": "https://arxiv.org/html/2606.01779v1#A5.SS2"
+            }
+          ]
+        },
+        {
+          "type": "evidence",
+          "kind": "合理推断",
+          "text": "值得精读的是交叉配对的实验设计。它能帮助工程团队在框架升级后区分两种现象：新框架本身更合用，或者执行模型需要适应新规则。对成本的解读要同时看两本账。环境运行次数之外，定稿表 9 单独列出生成和修订框架的元模型账单，平均每轮 60.14 美元。",
+          "links": [
+            {
+              "label": "定稿图 4 · 交叉配对实验",
+              "url": "https://aclanthology.org/2026.emnlp-main.1893.pdf#page=10"
+            },
+            {
+              "label": "定稿表 9 · 元模型账单",
+              "url": "https://aclanthology.org/2026.emnlp-main.1893.pdf#page=23"
+            }
+          ]
+        },
+        {
+          "type": "evidence",
+          "kind": "已有研究",
+          "text": "后续 ModHarness-RL 的八位署名作者与原作五位作者无重合。他们把故障归因与模块编辑循环移植到 CodeSearch，自行为计划、动作和记忆改动接入执行方式，并按其实验的统一设置用 GRPO 替代原作的监督微调。在上下文受限时，4B 模型的验证集总体 F1 从基础框架的 0.303 升至移植版的 0.339，8B 则从 0.333 降至 0.301。这提供了一次有明确改动的外部使用记录。",
+          "links": [
+            {
+              "label": "ModHarness-RL 附录 A.2 · 移植细节",
+              "url": "https://arxiv.org/html/2611.18533v1#A1.SS2"
+            },
+            {
+              "label": "外部实验表 1 · 两种模型的 CodeSearch 成绩",
+              "url": "https://arxiv.org/html/2611.18533v1#S4.T1"
+            }
+          ]
+        },
+        {
+          "type": "evidence",
+          "kind": "尚待验证",
+          "text": "值得先在可重复执行并能自动判分的工具任务上复现配对实验。该方法在两个规模的 Qwen3 上使用 GPT-5.5 修改框架。换用其他模型家族或更便宜的框架生成模型，能否维持这些收益，还需要同预算实验。",
+          "links": [
+            {
+              "label": "作者列出的范围与局限",
+              "url": "https://arxiv.org/html/2606.01779v1#Sx1"
+            },
+            {
+              "label": "附录 E.1 · rollout 计数范围",
+              "url": "https://arxiv.org/html/2606.01779v1#A5.SS1"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

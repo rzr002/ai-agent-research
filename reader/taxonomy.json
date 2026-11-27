@@ -1,0 +1,81 @@
+{
+  "title": "AI Agent 研究地图",
+  "scope": "聚焦由大语言模型或多模态基础模型驱动、能与环境交互的 Agent。按论文主要贡献确定主分支，应用场景可横跨多个分支。",
+  "branches": [
+    {
+      "name": "推理、规划与记忆",
+      "question": "Agent 如何决定下一步？",
+      "color": "#7c3aed",
+      "fill": "#f3e8ff",
+      "topics": [
+        {"id": "planning", "name": "任务分解与规划", "question": "如何把长任务拆成可执行的子目标，选择行动顺序并搜索替代路径？"},
+        {"id": "recovery", "name": "验证、反思与恢复", "question": "如何识别做错了什么，修复当前操作或重新规划？"},
+        {"id": "memory", "name": "记忆与上下文", "question": "如何写入、检索、压缩或更新历史信息，并避免过时内容干扰？"}
+      ]
+    },
+    {
+      "name": "工具、感知与执行",
+      "question": "Agent 如何看环境并采取行动？",
+      "color": "#2563eb",
+      "fill": "#eff6ff",
+      "topics": [
+        {"id": "tool-use", "name": "工具发现与调用", "question": "如何选 API 或 MCP 工具、填参数，并处理返回值和错误？"},
+        {"id": "grounding", "name": "感知与指代定位", "question": "如何把语音、图像、界面和用户指代对应到可操作的目标？"},
+        {"id": "execution", "name": "环境交互与行动控制", "question": "如何在网页、代码、桌面或实体环境里执行并追踪动作结果？"}
+      ]
+    },
+    {
+      "name": "训练与持续学习",
+      "question": "Agent 的能力如何习得与改进？",
+      "color": "#047857",
+      "fill": "#ecfdf5",
+      "topics": [
+        {"id": "training-data", "name": "训练数据与环境", "question": "如何收集或合成有效轨迹、构造可验证环境并安排训练任务？"},
+        {"id": "post-training", "name": "后训练与强化学习", "question": "如何用模仿、偏好、奖励和在线交互改善策略，并泛化到新任务？"},
+        {"id": "self-improvement", "name": "技能积累与自我改进", "question": "如何利用跨次任务的反馈改进可复用的技能、策略或提示？"}
+      ]
+    },
+    {
+      "name": "多 Agent 与人机协作",
+      "question": "多个参与者如何一起完成任务？",
+      "color": "#b45309",
+      "fill": "#fff7e6",
+      "topics": [
+        {"id": "delegation", "name": "分工与任务委派", "question": "什么时候值得多 Agent？如何分派角色、调度进度并合并产出？"},
+        {"id": "communication", "name": "通信、共享状态与协议", "question": "怎样共享证据和状态、协调冲突，并控制通信成本与错误传播？"},
+        {"id": "human-oversight", "name": "人机协作与接管", "question": "何时澄清、征求确认或交回控制权，才能让用户有效监督？"}
+      ]
+    },
+    {
+      "name": "评测、可靠性与安全",
+      "question": "如何知道 Agent 在何种条件下可靠？",
+      "color": "#be185d",
+      "fill": "#fdf2f8",
+      "topics": [
+        {"id": "benchmarks", "name": "基准、任务与评分标准", "question": "什么任务和评分标准能测出目标能力，并覆盖真实的失败模式？"},
+        {"id": "evaluation-methods", "name": "评测方法与可复现性", "question": "如何抽样、判分、比较对照或量化不确定性，让结论可信且成本可控？"},
+        {"id": "agent-safety", "name": "鲁棒性、安全与隐私", "question": "如何测量或降低不可靠操作、外部指令干扰、越权和泄露？"}
+      ]
+    },
+    {
+      "name": "运行架构与部署",
+      "question": "怎样让 Agent 更经济、可观测地跑起来？",
+      "color": "#0f766e",
+      "fill": "#f0fdfa",
+      "topics": [
+        {"id": "harness", "name": "运行框架与状态管理", "question": "如何管理工作流、检查点、恢复和工具生命周期，支持长时间执行？"},
+        {"id": "runtime-efficiency", "name": "成本、延迟与资源调度", "question": "怎样在任务质量、费用和延迟之间取舍，分配模型与计算预算？"},
+        {"id": "deployment", "name": "上线、观测与监控", "question": "如何追踪工具调用、定位生产故障，并持续检查行为是否退化？"}
+      ]
+    }
+  ],
+  "sources": [
+    {"label": "Wang 等 · A Survey on Large Language Model based Autonomous Agents", "url": "https://arxiv.org/abs/2308.11432", "basis": "用角色、记忆、规划和行动解释单 Agent 的组成，并讨论学习和评测。"},
+    {"label": "Xi 等 · The Rise and Potential of Large Language Model Based Agents", "url": "https://arxiv.org/abs/2309.07864", "basis": "把大脑、感知与行动组织为和环境交互的闭环。"},
+    {"label": "Luo 等 · Large Language Model Agent", "url": "https://arxiv.org/abs/2503.21460", "basis": "用构建、协作和演化串联单 Agent、多 Agent 与能力改进。"},
+    {"label": "Tran 等 · Multi-Agent Collaboration Mechanisms", "url": "https://arxiv.org/abs/2501.06322", "basis": "按参与者、协作类型、结构、策略和协议梳理多 Agent 协作。"},
+    {"label": "A Survey of the Training Process of LLM-Based Agents", "url": "https://aclanthology.org/2026.aacl-long.35/", "basis": "从训练过程审视数据、交互环境和参数更新。"},
+    {"label": "Mohammadi 等 · Evaluation and Benchmarking of LLM Agents", "url": "https://arxiv.org/abs/2507.21504", "basis": "分别问评什么和怎么评，将能力、可靠性、安全与评测流程关联。"},
+    {"label": "Kapoor 等 · AI Agents That Matter", "url": "https://arxiv.org/abs/2407.01502", "basis": "将准确性与成本放在一起比较，并讨论留出集和复现标准。"}
+  ]
+}

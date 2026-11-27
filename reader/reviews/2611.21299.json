@@ -1,0 +1,303 @@
+{
+  "title": "Turing Agent: Agentic Formal Verification for Mathematical Research",
+  "takeaway": "同一套系统翻译 143 条数学命题，DeepSeek-V4-Pro 写出的 142 条能编译，88 条同时通过语义评审。随机 3-SAT 案例展示了这项区别为什么重要：证明目标要求一个常数对所有问题规模都有效，一旦翻错，后续证明再完整，也只能保证较弱的结论。",
+  "topics": [
+    "验证、反思与恢复",
+    "任务分解与规划",
+    "自然语言命题形式化",
+    "Lean 证明"
+  ],
+  "reading": {
+    "model": "gpt-6.2-astra",
+    "effort": "high",
+    "version": "arXiv:2611.21299v1 · 2026-11-16",
+    "scope": "通读 v1 正文第 1–6 节和附录 A–C，核对首页署名、图 6 两组基准、原始 3-SAT 手稿及作者案例页。核读 LeanDojo 原作的输入、例题和方法，并对照 PaperFormalizer 的同期公开记录。实验数字取自论文，未在本地重跑 Lean 或模型。",
+    "sources": [
+      {
+        "label": "论文首页 · 16 位作者与单位",
+        "url": "https://arxiv.org/pdf/2611.21299#page=1"
+      },
+      {
+        "label": "arXiv 版本及首发日期",
+        "url": "https://arxiv.org/abs/2611.21299"
+      },
+      {
+        "label": "作者全文与附录",
+        "url": "https://arxiv.org/html/2611.21299v1"
+      },
+      {
+        "label": "原文 §3 · 语义复核与内核检查",
+        "url": "https://arxiv.org/html/2611.21299v1#S3"
+      },
+      {
+        "label": "原文图 6 · 同底模对照",
+        "url": "https://arxiv.org/html/2611.21299v1#S3.F6"
+      },
+      {
+        "label": "附录 C · 原有证明与新增步骤",
+        "url": "https://arxiv.org/html/2611.21299v1#A3"
+      },
+      {
+        "label": "LeanDojo 原作 §3–5 · 从给定命题检索和证明",
+        "url": "https://arxiv.org/html/2306.15626v2#S3"
+      },
+      {
+        "label": "OpenAI 原始数学手稿",
+        "url": "https://github.com/openai/math/tree/main/preprints/Linear-Variance-of-the-Random-3-SAT-Hitting-Time-October-5-2026"
+      },
+      {
+        "label": "PaperFormalizer · 10 月 24 日同题记录",
+        "url": "https://paperformalizer.org/papers/oai_linear_variance_random/"
+      },
+      {
+        "label": "作者项目页 · 随机 3-SAT 案例",
+        "url": "https://wangqy031216-cloud.github.io/turing-agent/results.html#random-3sat"
+      }
+    ]
+  },
+  "sections": {
+    "problem": {
+      "title": "不断加限制，三个开关何时无解？",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "想象三个只能取真或假的开关 A、B、C。加一条规则「A 开，或 B 开，或 C 开」，八种开关组合中只有三个全关不合格。若把每个开关的开、关要求各自反转，就有八种不同的规则，每条恰好排除一种组合。反复随机抽规则，允许重复。凑齐八种的那一次，第一次没有任何组合能满足所有规则。这是按原题取三个变量得到的小例子。"
+        },
+        {
+          "type": "p",
+          "text": "原文允许任意个开关，每条规则从中取三个不同的开关。把首次无解时已经加了多少条规则记作 H。重来许多次，H 会不同；方差衡量这些次数围绕平均值的波动。手稿声称，当开关数为 n 时，方差最多是某个固定常数乘以 n。"
+        },
+        {
+          "type": "evidence",
+          "kind": "论文报告",
+          "text": "OpenAI 10 月手稿已经给出文字论证。按 Turing Agent 作者核查的起始代码，已有 Lean 结果在三个开关一组的规则上多出一个随规模增大的对数因子。第 5.3 节要补齐更紧上界的机器证明。",
+          "links": [
+            {
+              "label": "OpenAI 原始数学手稿",
+              "url": "https://github.com/openai/math/tree/main/preprints/Linear-Variance-of-the-Random-3-SAT-Hitting-Time-October-5-2026"
+            },
+            {
+              "label": "原文 §5.3 · 随机 3-SAT",
+              "url": "https://arxiv.org/html/2611.21299v1#S5.SS3"
+            }
+          ]
+        }
+      ]
+    },
+    "prior": {
+      "title": "输入已经是一道 Lean 题时，前作能做什么？",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "LeanDojo 的例题要求证明，每个自然数与它自己的最大公因数都是它本身。题目已用 Lean 写好。ReProver 读取当前证明目标，从库里检索可用命题，如“一个数除以自身的余数为零”，再生成下一条证明指令，由 Lean 返回新目标或报错。"
+        },
+        {
+          "type": "evidence",
+          "kind": "已有研究",
+          "text": "这个接口可以替给定的命题找证明。回到 3-SAT 手稿，读者还要先决定 H 所数的是第几条规则、抽过的规则能否再次出现，以及谁能依赖 n。Turing Agent 把这些翻译决定放到证明搜索之前，固定主命题后才让其他 Agent 动手。",
+          "links": [
+            {
+              "label": "LeanDojo 原作 §3–5 · 从给定命题检索和证明",
+              "url": "https://arxiv.org/html/2306.15626v2#S3"
+            },
+            {
+              "label": "原文 §3 · 语义复核与内核检查",
+              "url": "https://arxiv.org/html/2611.21299v1#S3"
+            }
+          ]
+        },
+        {
+          "type": "evidence",
+          "kind": "已有研究",
+          "text": "同题还可对照 PaperFormalizer 的 10 月 24 日记录。它报告用 Lean 证明了手稿中 10 项结果，另有 1 项按引用采用。两项工作的起始工程、命题编码和计数单位各异。这个记录能厘清先后，不能当作对 Turing Agent 的独立复现。",
+          "links": [
+            {
+              "label": "PaperFormalizer · 10 月 24 日同题记录",
+              "url": "https://paperformalizer.org/papers/oai_linear_variance_random/"
+            }
+          ]
+        }
+      ]
+    },
+    "intuition": {
+      "title": "同一个常数，究竟由谁先选？",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "把「波动至多随 n 线性增长」译成 Lean 前，要先锁定一句话：可以一次选好一个正常数 C，对每个至少为 3 的 n 都有 方差 ≤ C × n。Lean 能检查形式命题的语法、类型以及证明是否成立；读懂原文的评审还要检查两边说的是同一件事。"
+        },
+        {
+          "type": "comparison",
+          "title": "改变选择次序，就改变了承诺",
+          "columns": [
+            "译法",
+            "允许怎样选 C",
+            "假设方差等于 n 的平方，会怎样？"
+          ],
+          "rows": [
+            [
+              "原命题：先选 C，再看任意 n",
+              "从 3 个到任意多个开关，共用一个 C。",
+              "取比 C 更大的 n，n 的平方就大过 C × n。原命题拒绝这种增长。"
+            ],
+            [
+              "较弱译法：先给 n，再选 C",
+              "每种规模可以另选一个 C。",
+              "每次选 C = n，右边恰好也是 n 的平方。较弱译法可以通过。"
+            ]
+          ],
+          "caption": "量词次序依据原文 §5.3；平方增长是为检验两种译法而构造的反例，非 Agent 实际失误或 3-SAT 的实测方差。"
+        },
+        {
+          "type": "evidence",
+          "kind": "论文报告",
+          "text": "翻译 Agent 对照原文、Lean 展开后的类型和新增定义复核量词。证明 Agent 遇到引入新概念、假设不清等情况，可以再请它审查中间命题。内核负责确认形式推理，模型负责比较自然语言含义，两种检查的结果必须分别看。",
+          "links": [
+            {
+              "label": "原文 §3 · 语义复核与内核检查",
+              "url": "https://arxiv.org/html/2611.21299v1#S3"
+            },
+            {
+              "label": "原文 §5.3 · 随机 3-SAT",
+              "url": "https://arxiv.org/html/2611.21299v1#S5.SS3"
+            }
+          ]
+        }
+      ]
+    },
+    "method": {
+      "title": "一个难题怎样拆成 Lean 可检查的步骤？",
+      "blocks": [
+        {
+          "type": "flow",
+          "title": "从已有的随机 3-SAT 手稿到可检查的证明",
+          "steps": [
+            {
+              "stage": "输入",
+              "title": "固定主命题",
+              "detail": "保留随机抽取规则的条件，以及一个常数适用于所有 n 的要求。作者从原手稿和已有 Lean 工程接手。"
+            },
+            {
+              "stage": "缩小范围",
+              "title": "先看前 10n 条规则",
+              "detail": "取首次无解时刻与 10n 二者较小值。这样暂时只需分析有限多个位置。"
+            },
+            {
+              "stage": "局部证明",
+              "title": "漏掉一条规则会推迟多久？",
+              "detail": "已有引理把截短后的方差上界归结到各位置的删除延迟。Agent 分情况证明，各位置延迟的平方取平均都受同一常数限制。"
+            },
+            {
+              "stage": "拼回整体",
+              "title": "最多把这样的上界加 10n 次",
+              "detail": "由此得到截短情形的线性上界，再用已有引理撤掉截断，补上小规模情形，并连接两种表示随机规则的方法。"
+            },
+            {
+              "stage": "最终检查",
+              "title": "让独立 Lean 内核重查主命题",
+              "detail": "导出的根定理通过编译和内核验证。论文记录了 108 个验证过的辅助节点。"
+            }
+          ],
+          "caption": "按 §5.3 和附录 C 解释性重画。分工时先让 Lean 检查子命题合起来足以推出父命题，再分别证明子命题。108 个节点是此案例的证明工作量，不能当作 108 道独立研究题。"
+        },
+        {
+          "type": "evidence",
+          "kind": "论文报告",
+          "text": "作者在 OpenAI 数学手稿集合里列出三项原工程未完成的形式化案例。随机 3-SAT 案例的公开项目记录标注使用 DeepSeek-V4.1-Flash。另一个矩阵案例实际检查的是特征零的配套定理，范围见附录 A。",
+          "links": [
+            {
+              "label": "附录 C · 原有证明与新增步骤",
+              "url": "https://arxiv.org/html/2611.21299v1#A3"
+            },
+            {
+              "label": "作者案例页",
+              "url": "https://wangqy031216-cloud.github.io/turing-agent/results.html#random-3sat"
+            },
+            {
+              "label": "附录 A · 矩阵案例的确切范围",
+              "url": "https://arxiv.org/html/2611.21299v1#A1"
+            }
+          ]
+        },
+        {
+          "type": "comparison",
+          "title": "每题一次最终提交：翻译命题与补全证明分别测量",
+          "columns": [
+            "固定的底模与运行框架",
+            "143 题：命题能编译",
+            "143 题：编译且过语义评审",
+            "248 题：给定命题后证明完整"
+          ],
+          "rows": [
+            [
+              "GLM-5.3 · Claude Code",
+              "83.22%",
+              "40.56%",
+              "80.24%"
+            ],
+            [
+              "GLM-5.3 · Turing Agent",
+              "97.20%",
+              "57.34%",
+              "82.66%"
+            ],
+            [
+              "DeepSeek-V4-Pro · Claude Code",
+              "76.22%",
+              "29.37%",
+              "86.69%"
+            ],
+            [
+              "DeepSeek-V4-Pro · Turing Agent",
+              "99.30%",
+              "61.54%",
+              "82.66%"
+            ]
+          ],
+          "caption": "据图 6 摘录最强通用框架对照。前两列来自 Formal TCS Bench，同一批翻译由 GPT-6.1 Sol 做语义评审。末列来自 RLMEval 两个项目的 easy 模式，题目给出 Lean 命题、文字证明和可用辅助引理，完整证明不得留 sorry 占位。一次运行内允许根据 Lean 反馈修改。"
+        },
+        {
+          "type": "evidence",
+          "kind": "论文报告",
+          "text": "DeepSeek-V4-Pro 的 99.30% 和 61.54% 换算成 143 题中的 142 和 88 题，两者相差 54 题。给出 Lean 题目后，Turing Agent 的 82.66% 则低于同底模 Claude Code 的 86.69%。这说明两项基准考查的困难不同。",
+          "links": [
+            {
+              "label": "原文图 6 · 同底模对照",
+              "url": "https://arxiv.org/html/2611.21299v1#S3.F6"
+            },
+            {
+              "label": "原文 §4.1–4.2 · 两种评分",
+              "url": "https://arxiv.org/html/2611.21299v1#S4"
+            }
+          ]
+        },
+        {
+          "type": "evidence",
+          "kind": "合理推断",
+          "text": "值得跟踪的是主命题先审后锁定，再由多个 Agent 分工证明、重查整体的做法。三项挑选案例可以展示长证明的执行过程。论文未给出这套系统在全部 22 项缺少完整形式化的任务上的统一完成率。",
+          "links": [
+            {
+              "label": "图 3 · 研究案例的选取",
+              "url": "https://arxiv.org/html/2611.21299v1#S1.F3"
+            },
+            {
+              "label": "原文 §3 · 语义复核与内核检查",
+              "url": "https://arxiv.org/html/2611.21299v1#S3"
+            }
+          ]
+        },
+        {
+          "type": "evidence",
+          "kind": "尚待验证",
+          "text": "143 题的语义成功以另一个模型的判断为准。若让领域专家盲审那 54 个编译通过、语义评审未过的结果，有多少是实际翻错，又有多少是评审误判？这项核验会直接影响对 61.54% 的解释。",
+          "links": [
+            {
+              "label": "原文 §4.1–4.2 · 两种评分",
+              "url": "https://arxiv.org/html/2611.21299v1#S4"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

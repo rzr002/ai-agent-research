@@ -1,0 +1,8 @@
+.agent-excalidraw {position:relative; isolation:isolate; --board-step:22px; --board-origin:0 0;}
+.agent-excalidraw .excalidraw {--ui-font:'system-ui',sans-serif; background-color:#fffdf8;}
+.agent-excalidraw canvas.excalidraw__canvas.static {background-color:#fffdf8; background-image:radial-gradient(circle at 1px 1px,#d9d6cf 0.85px,transparent 1.1px); background-size:var(--board-step) var(--board-step); background-position:var(--board-origin);}
+.agent-excalidraw.board-pointing canvas.interactive {cursor:pointer !important;}
+.agent-excalidraw .board-frame-controls {position:absolute; z-index:5; bottom:16px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:2px; padding:3px; background:#fffefa; border:1px solid #d5d1c9; border-radius:10px; box-shadow:0 2px 8px #2e201014;}
+.agent-excalidraw .board-frame-controls button {border:0; background:transparent; border-radius:7px; padding:6px 10px; font:500 12px/1.45 system-ui,sans-serif; color:#3f3934; white-space:nowrap; cursor:pointer;}
+.agent-excalidraw .board-frame-controls button:hover,.agent-excalidraw .board-frame-controls button:focus-visible {background:#efecfa; color:#563e83;}
+@media(max-width:600px){.agent-excalidraw .board-frame-controls {bottom:64px; right:12px; left:auto; transform:none;}}
